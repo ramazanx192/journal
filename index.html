@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Электронный журнал</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--blue:#2457a7;--blue2:#eaf1ff;--ink:#17243a;--muted:#718096;--line:#e4e9f1;--bg:#f4f7fb;--green:#16845b;--red:#c13d4b;--app-width:1500px;--row-height:44px;--name-width:260px;--table-font:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif}
+.app{max-width:var(--app-width);margin:auto;padding:26px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.brand{display:flex;gap:13px;align-items:center}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#3477d4,#193f83);color:white;display:grid;place-items:center;font-size:23px;flex-shrink:0}
+.brand h1{font-size:21px;margin:0}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.topright,.groupbar,.weekbox,.actions,.tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.groupbar select,.field,select.field,input.field{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);width:100%}
+.groupbar select{width:auto;max-width:230px;font-weight:650}
+.weekbox,.panel{background:#fff;border:1px solid var(--line);border-radius:16px}
+.weekbox{padding:8px 11px}
+.weekbox button{border:0;background:var(--blue2);color:var(--blue);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:18px}
+.weeklabel{font-weight:650;min-width:165px;text-align:center}
+.tabs{margin-bottom:18px}
+.tab,.btn{border:1px solid var(--line);background:#fff;color:#56647a;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:650}
+.tab.active,.btn.primary{background:var(--blue);border-color:var(--blue);color:white}
+.btn.green{background:var(--green);border-color:var(--green);color:white}
+.btn.secondary{background:#eef2f8;color:#34445c}
+.btn.danger{background:#fff0f1;color:var(--red);border-color:#f2cdd1}
+.btn.small{padding:6px 9px;font-size:12px;border-radius:8px}
+.panel{padding:20px;margin-bottom:17px}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.panel h2{font-size:18px;margin:0}
+.sub,.hint{color:var(--muted);font-size:13px;margin-top:4px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:var(--table-font)}
+th,td{padding:8px 10px;height:var(--row-height);border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:#f7f9fc;color:#66758c;font-size:12px;font-weight:700}
+th:first-child,td:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+.student{font-weight:600;min-width:var(--name-width);text-align:left!important}
+.num{color:#93a0b2;width:38px}
+.mark{width:38px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-weight:800;color:var(--red)}
+.mark.absent{background:#fff0f1;color:var(--red);border-color:#f2cdd1}
+.statgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.stat{background:#f8faff;border:1px solid var(--line);padding:13px;border-radius:12px}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--muted);font-size:12px}
+.daygrid{display:grid;grid-template-columns:repeat(5,minmax(180px,1fr));gap:12px}
+.day{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;min-width:0}
+.day h3{margin:0 0 10px;font-size:14px}
+.dutyrow{display:flex;gap:6px;align-items:center;margin:7px 0}
+.dutyrow input{min-width:0;flex:1;padding:8px;border:1px solid var(--line);border-radius:8px}
+.rating{display:flex;gap:5px;margin-top:10px}
+.rating button{flex:1;border:1px solid var(--line);background:white;border-radius:7px;padding:7px 0;cursor:pointer;color:#58677c}
+.rating button.selected{background:#fff2d9;border-color:#e8c77d;color:#865b08;font-weight:800}
+.notice{padding:12px 14px;background:#fff9e9;border:1px solid #f0dfb1;color:#755b20;border-radius:11px;font-size:13px;margin-top:14px}
+.historyitem{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.historyitem:last-child{border:0}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+.settingsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.drop{border:1px dashed #b9c7dc;border-radius:12px;padding:17px;background:#fafcff}
+.drop h3{margin:0 0 5px;font-size:15px}
+.drop p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.field{display:block;margin-top:6px}
+.fieldlabel{display:block;font-size:13px;font-weight:650;margin-top:12px}
+.filelabel{display:inline-flex;align-items:center;gap:7px}
+.fileinput{display:none}
+.studentedit{display:grid;grid-template-columns:42px minmax(160px,1fr) auto;gap:8px;align-items:center;padding:7px 9px;border-bottom:1px solid var(--line)}
+.studentedit:last-child{border-bottom:0}
+.studentedit input{width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.studentedit .ord{color:var(--muted);font-size:12px}
+.editlist{border:1px solid var(--line);border-radius:11px;overflow:hidden;max-height:560px;overflow-y:auto}
+.edittools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.preview{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+.preview table{min-width:0;width:100%;font-size:13px}
+.preview th,.preview td{text-align:left;padding:7px 9px}
+.foot{color:#8b96a8;font-size:12px;text-align:center;padding:10px}
+.modalback{position:fixed;inset:0;background:#10182888;display:grid;place-items:center;padding:18px;z-index:5}
+.modal{background:white;border-radius:16px;padding:22px;width:min(600px,100%);max-height:90vh;overflow:auto;box-shadow:0 18px 60px #0003}
+.modal h2{margin:0 0 6px;font-size:19px}
+.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px;flex-wrap:wrap}
+.inlinefields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rangevalue{font-variant-numeric:tabular-nums;color:var(--blue)}
+input[type=range]{width:100%}
+.syncbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#eef6ff;border:1px solid #cfe0f7;border-radius:12px;margin-bottom:16px;font-size:13px}
+.syncbar .dot{width:9px;height:9px;border-radius:50%;background:#94a3b8;flex-shrink:0}
+.syncbar.ok .dot{background:#16a34a}
+.syncbar.err .dot{background:#dc2626}
+.syncbar.loading .dot{background:#2563eb;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.syncbar button{margin-left:auto}
+@media(max-width:1000px){.daygrid{grid-template-columns:repeat(2,minmax(180px,1fr))}}
+@media(max-width:800px){.app{padding:14px}.top{align-items:flex-start;flex-direction:column}.settingsgrid{grid-template-columns:1fr}.statgrid{grid-template-columns:repeat(3,1fr)}.weeklabel{min-width:140px}}
+@media(max-width:480px){.daygrid,.inlinefields{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr}.panel{padding:14px}.groupbar{width:100%}.groupbar select{flex:1;max-width:none}}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" id="logoText">Ж</div>
+      <div>
+        <h1 id="siteHeading">Электронный журнал</h1>
+        <p id="groupTitle">Журнал посещаемости и дежурств группы</p>
+      </div>
+    </div>
+    <div class="topright">
+      <div class="groupbar">
+        <select id="groupSelect" aria-label="Выбрать группу"></select>
+        <button class="btn primary" id="addGroupBtn">+ Добавить группу</button>
+      </div>
+      <div class="weekbox">
+        <button id="prevWeek" aria-label="Предыдущая неделя">‹</button>
+        <div class="weeklabel" id="weekLabel"></div>
+        <button id="nextWeek" aria-label="Следующая неделя">›</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="syncbar" id="syncBar">
+    <span class="dot"></span>
+    <span id="syncText">Подключение к Google Таблице…</span>
+    <button class="btn secondary small" id="reloadBtn">Обновить</button>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="attendance">Посещаемость</button>
+    <button class="tab" data-tab="duties">Дежурства</button>
+    <button class="tab" data-tab="history">История</button>
+    <button class="tab" data-tab="settings">Настройки и редактор</button>
+  </nav>
+
+  <section id="attendance" class="view">
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2 id="attendanceHeading">Посещаемость</h2>
+          <div class="sub">Пустая клетка — присутствовал · Н — отсутствовал. Нажми на клетку, чтобы поставить или снять «Н».</div>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" id="clearWeek">Очистить неделю</button>
+          <button class="btn green" id="exportBtn">Скачать Excel</button>
+        </div>
+      </div>
+      <div class="statgrid">
+        <div class="stat"><b id="studentCount">0</b><span>Студентов в списке</span></div>
+        <div class="stat"><b id="absenceCount">0</b><span>Отметок «Н» за неделю</span></div>
+        <div class="stat"><b id="attendanceRate">—</b><span>Посещаемость группы</span></div>
+      </div>
+      <div class="tablewrap">
+        <table id="attendanceTable"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="notice" id="emptyStudents">Добавь студентов в редакторе или загрузи Excel в разделе «Настройки и редактор».</div>
+    </div>
+  </section>
+
+  <section id="duties" class="view hidden">
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2 id="dutiesHeading">Дежурства</h2>
+          <div class="sub">Имена дежурных можно редактировать прямо здесь. Изменение постоянного графика применяется ко всем неделям; оценки сохраняются отдельно.</div>
+        </div>
+        <button class="btn green" id="exportDuties">Скачать Excel</button>
+      </div>
+      <div id="dutyGrid" class="daygrid"></div>
+      <div class="notice" id="emptyDuties">Добавь дежурных вручную или загрузи файл в настройках.</div>
+    </div>
+  </section>
+
+  <section id="history" class="view hidden">
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>История недель</h2>
+          <div class="sub">Отметки и оценки сохраняются автоматически в Google Таблице.</div>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <section id="settings" class="view hidden">
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Подключение к Google Таблице</h2>
+          <div class="sub">Сюда вставляется ссылка на твой Apps Script. Данные будут общими для всех, у кого есть эта ссылка на журнал.</div>
+        </div>
+      </div>
+      <label class="fieldlabel">URL веб-приложения (Apps Script)</label>
+      <input id="scriptUrl" class="field" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="actions" style="margin-top:12px">
+        <button class="btn primary" id="saveScriptUrl">Сохранить и подключить</button>
+        <button class="btn secondary" id="testConnection">Проверить связь</button>
+      </div>
+      <div class="notice" id="cloudNotice" style="margin-top:14px">
+        После сохранения URL данные будут загружаться и сохраняться в Google Таблице. Можно работать с разных устройств.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Редактор студентов</h2>
+          <div class="sub">Можно исправить, удалить, добавить и переставить любого студента. Изменения сохраняются автоматически.</div>
+        </div>
+        <div class="actions">
+          <label class="btn secondary filelabel" for="studentsFile">Загрузить Excel / CSV</label>
+          <input class="fileinput" id="studentsFile" type="file" accept=".xlsx,.xls,.csv">
+        </div>
+      </div>
+      <div class="edittools">
+        <button class="btn primary" id="addStudent">+ Добавить студента</button>
+        <button class="btn secondary" id="sortStudents">Сортировать А–Я</button>
+        <button class="btn danger" id="clearStudents">Удалить весь список</button>
+      </div>
+      <div class="editlist" id="studentEditor"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Редактор дежурств</h2>
+          <div class="sub">Для каждого дня можно прикрепить человека из списка группы или вписать любое имя вручную. Можно добавлять и удалять строки.</div>
+        </div>
+        <label class="btn secondary filelabel" for="dutiesFile">Загрузить график Excel / CSV</label>
+        <input class="fileinput" id="dutiesFile" type="file" accept=".xlsx,.xls,.csv">
+      </div>
+      <div id="dutyEditor" class="daygrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Название и оформление</h2>
+          <div class="sub">Настрой размеры элементов, чтобы журнал помещался так, как удобно.</div>
+        </div>
+      </div>
+      <div class="inlinefields">
+        <div>
+          <label class="fieldlabel">Название сайта</label>
+          <input id="settingSiteTitle" class="field">
+        </div>
+        <div>
+          <label class="fieldlabel">Название выбранной группы</label>
+          <input id="groupName" class="field" placeholder="Например, ГР-101">
+        </div>
+        <div>
+          <label class="fieldlabel">Подзаголовок группы</label>
+          <input id="settingSubtitle" class="field">
+        </div>
+        <div>
+          <label class="fieldlabel">Буква / знак логотипа</label>
+          <input id="settingLogo" class="field" maxlength="4">
+        </div>
+      </div>
+      <div class="inlinefields" style="margin-top:18px">
+        <div>
+          <label class="fieldlabel">Ширина сайта: <span class="rangevalue" id="appWidthValue"></span></label>
+          <input id="appWidth" type="range" min="900" max="1900" step="25">
+        </div>
+        <div>
+          <label class="fieldlabel">Ширина столбца ФИО: <span class="rangevalue" id="nameWidthValue"></span></label>
+          <input id="nameWidth" type="range" min="140" max="520" step="10">
+        </div>
+        <div>
+          <label class="fieldlabel">Высота строк: <span class="rangevalue" id="rowHeightValue"></span></label>
+          <input id="rowHeight" type="range" min="30" max="90" step="2">
+        </div>
+        <div>
+          <label class="fieldlabel">Размер текста таблицы: <span class="rangevalue" id="fontSizeValue"></span></label>
+          <input id="fontSize" type="range" min="11" max="20" step="1">
+        </div>
+      </div>
+      <div class="actions" style="margin-top:16px">
+        <button class="btn primary" id="saveAppearance">Сохранить оформление</button>
+        <button class="btn secondary" id="resetAppearance">Сбросить размеры</button>
+        <button class="btn danger" id="deleteGroup">Удалить эту группу</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">Электронный журнал · Данные хранятся в Google Таблице</div>
+</div>
+
+<div id="importModal" class="modalback hidden">
+  <div class="modal">
+    <h2>Проверка списка студентов</h2>
+    <div class="sub">Выбери нужный столбец. Можно вручную исключить лишние строки до импорта.</div>
+    <label class="fieldlabel" for="nameColumn">Столбец с ФИО</label>
+    <select id="nameColumn" class="field"></select>
+    <div class="hint" id="importCount"></div>
+    <div class="preview">
+      <table>
+        <thead><tr><th>Импортируемая строка</th><th>ФИО</th><th>Действие</th></tr></thead>
+        <tbody id="importPreview"></tbody>
+      </table>
+    </div>
+    <div class="modalactions">
+      <button class="btn secondary" id="cancelImport">Отмена</button>
+      <button class="btn primary" id="confirmImport">Добавить в список</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = ['Пн','Вт','Ср','Чт','Пт'];
+const DAYFULL = ['Понедельник','Вторник','Среда','Четверг','Пятница'];
+const LOCAL_KEY = 'groupJournal_google_url_v1';
+const DEFAULT_SCRIPT = 'https://script.google.com/macros/s/AKfycbzgJ_kkjM0h_N8mVYrAklZTE7fexsRiRcZJ0514b7f90TyxIZMQiy0KT0WpIsKfMg8GiQ/exec';
+
+let scriptUrl = localStorage.getItem(LOCAL_KEY) || DEFAULT_SCRIPT;
+let root = null;
+let activeId = null;
+let db = null;
+let weekStart = monday(new Date());
+let pendingRows = [];
+let pendingNames = [];
+let saveTimer = null;
+let isSaving = false;
+let isLoading = false;
+
+function blankGroup(name) {
+  return {
+    id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    group: name || 'Новая группа',
+    siteTitle: 'Электронный журнал',
+    subtitle: 'Журнал посещаемости и дежурств группы',
+    logo: 'Ж',
+    students: [],
+    duties: [[], [], [], [], []],
+    marks: {},
+    ratings: {},
+    appearance: { appWidth: 1500, rowHeight: 44, nameWidth: 260, fontSize: 14 }
+  };
+}
+
+function blankRoot() {
+  const g = blankGroup('Моя группа');
+  return { groups: [g], activeGroupId: g.id };
+}
+
+function normalizeGroup(g) {
+  g.students = Array.isArray(g.students) ? g.students : [];
+  g.duties = Array.isArray(g.duties) ? g.duties : [[], [], [], [], []];
+  while (g.duties.length < 5) g.duties.push([]);
+  g.duties = g.duties.slice(0, 5).map(x => Array.isArray(x) ? x.filter(Boolean) : []);
+  g.marks = g.marks || {};
+  g.ratings = g.ratings || {};
+  g.appearance = { ...{ appWidth: 1500, rowHeight: 44, nameWidth: 260, fontSize: 14 }, ...(g.appearance || {}) };
+  g.siteTitle = g.siteTitle || 'Электронный журнал';
+  g.subtitle = g.subtitle || 'Журнал посещаемости и дежурств группы';
+  g.logo = g.logo || 'Ж';
+}
+
+function getActive() {
+  return root.groups.find(g => g.id === activeId) || root.groups[0];
+}
+
+function setSyncStatus(state, text) {
+  const bar = document.getElementById('syncBar');
+  bar.className = 'syncbar ' + state;
+  document.getElementById('syncText').textContent = text;
+}
+
+async function cloudLoad() {
+  if (!scriptUrl) {
+    setSyncStatus('err', 'Не указан URL скрипта. Зайди в Настройки.');
+    root = blankRoot();
+    activeId = root.activeGroupId;
+    db = getActive();
+    render();
+    return;
+  }
+  isLoading = true;
+  setSyncStatus('loading', 'Загрузка данных из Google Таблицы…');
+  try {
+    const url = scriptUrl + (scriptUrl.includes('?') ? '&' : '?') + 'action=load';
+    const res = await fetch(url);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Ошибка загрузки');
+    if (json.data && Array.isArray(json.data.groups) && json.data.groups.length) {
+      root = json.data;
+      root.groups.forEach(normalizeGroup);
+    } else {
+      root = blankRoot();
+      await cloudSave(true); // сразу создаём пустую структуру
+    }
+    activeId = root.activeGroupId || root.groups[0].id;
+    db = getActive();
+    setSyncStatus('ok', 'Данные загружены · сохранение в Google Таблицу');
+    render();
+  } catch (err) {
+    console.error(err);
+    setSyncStatus('err', 'Не удалось загрузить: ' + (err.message || err));
+    if (!root) {
+      root = blankRoot();
+      activeId = root.activeGroupId;
+      db = getActive();
+      render();
+    }
+  } finally {
+    isLoading = false;
+  }
+}
+
+async function cloudSave(silent) {
+  if (!scriptUrl || !root) return;
+  if (isSaving) return;
+  isSaving = true;
+  if (!silent) setSyncStatus('loading', 'Сохранение…');
+  try {
+    const res = await fetch(scriptUrl + (scriptUrl.includes('?') ? '&' : '?') + 'action=save', {
+      method: 'POST',
+      body: JSON.stringify({ data: root }),
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Ошибка сохранения');
+    setSyncStatus('ok', 'Сохранено · ' + new Date().toLocaleTimeString('ru-RU'));
+  } catch (err) {
+    console.error(err);
+    setSyncStatus('err', 'Ошибка сохранения: ' + (err.message || err));
+  } finally {
+    isSaving = false;
+  }
+}
+
+function save() {
+  // debounce — чтобы не слать запрос на каждый клик
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => cloudSave(false), 600);
+}
+
+function switchGroup(id) {
+  activeId = id;
+  root.activeGroupId = id;
+  db = getActive();
+  weekStart = monday(new Date());
+  save();
+  render();
+}
+
+function monday(d) {
+  let x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+function addDays(d, n) {
+  let x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+function keyDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function fmt(d) {
+  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+}
+function wk() { return keyDate(weekStart); }
+function dateRange() { return fmt(weekStart) + ' – ' + fmt(addDays(weekStart, 4)); }
+function ensureWeek() {
+  db.marks[wk()] ??= {};
+  db.ratings[wk()] ??= {};
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderGroupSelect() {
+  const s = document.getElementById('groupSelect');
+  s.innerHTML = root.groups.map(g =>
+    `<option value="${esc(g.id)}" ${g.id === activeId ? 'selected' : ''}>${esc(g.group || 'Без названия')}</option>`
+  ).join('');
+}
+
+function applyAppearance() {
+  const a = db.appearance;
+  document.documentElement.style.setProperty('--app-width', a.appWidth + 'px');
+  document.documentElement.style.setProperty('--row-height', a.rowHeight + 'px');
+  document.documentElement.style.setProperty('--name-width', a.nameWidth + 'px');
+  document.documentElement.style.setProperty('--table-font', a.fontSize + 'px');
+}
+
+function render() {
+  if (!root) return;
+  db = getActive();
+  normalizeGroup(db);
+  ensureWeek();
+  applyAppearance();
+  renderGroupSelect();
+  document.getElementById('weekLabel').textContent = dateRange();
+  document.getElementById('siteHeading').textContent = db.siteTitle;
+  document.getElementById('groupTitle').textContent = db.subtitle + ' · ' + (db.group || 'Без названия');
+  document.getElementById('logoText').textContent = db.logo;
+  document.getElementById('groupName').value = db.group;
+  document.getElementById('settingSiteTitle').value = db.siteTitle;
+  document.getElementById('settingSubtitle').value = db.subtitle;
+  document.getElementById('settingLogo').value = db.logo;
+  document.getElementById('scriptUrl').value = scriptUrl;
+  setRangeValues();
+  renderAttendance();
+  renderDuties();
+  renderHistory();
+  renderStudentEditor();
+  renderDutyEditor();
+}
+
+function renderAttendance() {
+  const table = document.getElementById('attendanceTable');
+  table.querySelector('thead').innerHTML =
+    '<tr><th>№</th><th>Студент</th>' +
+    DAYS.map((d, i) => `<th>${d}<br><span style="font-weight:400">${fmt(addDays(weekStart, i))}</span></th>`).join('') +
+    '<th>Пропуски</th></tr>';
+  const body = table.querySelector('tbody');
+  body.innerHTML = '';
+  const marks = db.marks[wk()] || {};
+  let total = 0;
+  db.students.forEach((name, i) => {
+    let absent = 0;
+    const cells = DAYS.map((d, j) => {
+      const v = marks[name]?.[j] || '';
+      if (v === 'Н') absent++;
+      return `<td><button class="mark ${v === 'Н' ? 'absent' : ''}" data-student-index="${i}" data-day="${j}" title="Нажми, чтобы ${v === 'Н' ? 'снять отсутствие' : 'отметить отсутствие'}">${v === 'Н' ? 'Н' : ''}</button></td>`;
+    }).join('');
+    total += absent;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="num">${i + 1}</td><td class="student">${esc(name)}</td>${cells}<td><b>${absent}</b></td>`;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('.mark').forEach(b => b.onclick = () => {
+    const n = db.students[+b.dataset.studentIndex];
+    const d = +b.dataset.day;
+    db.marks[wk()][n] ??= {};
+    db.marks[wk()][n][d] = db.marks[wk()][n][d] === 'Н' ? '' : 'Н';
+    if (!db.marks[wk()][n][d]) delete db.marks[wk()][n][d];
+    save();
+    renderAttendance();
+    renderHistory();
+  });
+  document.getElementById('studentCount').textContent = db.students.length;
+  document.getElementById('absenceCount').textContent = total;
+  const possible = db.students.length * 5;
+  document.getElementById('attendanceRate').textContent = possible ? Math.round((1 - total / possible) * 100) + '%' : '—';
+  document.getElementById('emptyStudents').classList.toggle('hidden', db.students.length > 0);
+}
+
+function renderDuties() {
+  const grid = document.getElementById('dutyGrid');
+  const ratings = db.ratings[wk()] || {};
+  grid.innerHTML = '';
+  DAYFULL.forEach((day, i) => {
+    const box = document.createElement('div');
+    box.className = 'day';
+    box.innerHTML = `<h3>${day} · ${fmt(addDays(weekStart, i))}</h3>` +
+      ((db.duties[i] || []).length
+        ? db.duties[i].map(n => `<div class="dutyname">${esc(n)}</div>`).join('')
+        : '<div class="muted">Дежурные не назначены</div>') +
+      `<div class="sub" style="margin-top:12px">Оценка за дежурство</div>
+       <div class="rating">${[2, 3, 4, 5].map(v =>
+         `<button data-day="${i}" data-rating="${v}" class="${ratings[i] === v ? 'selected' : ''}">${v}</button>`
+       ).join('')}</div>`;
+    grid.appendChild(box);
+  });
+  grid.querySelectorAll('.rating button').forEach(b => b.onclick = () => {
+    db.ratings[wk()][b.dataset.day] = +b.dataset.rating;
+    save();
+    renderDuties();
+    renderHistory();
+  });
+  document.getElementById('emptyDuties').classList.toggle('hidden', db.duties.some(x => x.length));
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  const keys = new Set([...Object.keys(db.marks), ...Object.keys(db.ratings)]);
+  const sorted = [...keys].sort().reverse();
+  el.innerHTML = sorted.length
+    ? sorted.map(k => {
+        const d = new Date(k + 'T00:00:00');
+        const m = db.marks[k] || {};
+        const abs = Object.values(m).reduce((a, x) => a + Object.values(x).filter(v => v === 'Н').length, 0);
+        return `<div class="historyitem"><div><b>${fmt(d)} – ${fmt(addDays(d, 4))}</b><div class="sub">Пропусков: ${abs}</div></div>
+                <button class="btn secondary" data-week="${k}">Открыть</button></div>`;
+      }).join('')
+    : '<p class="muted">Сохранённых недель пока нет.</p>';
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    weekStart = new Date(b.dataset.week + 'T00:00:00');
+    showTab('attendance');
+    render();
+  });
+}
+
+function renderStudentEditor() {
+  const el = document.getElementById('studentEditor');
+  el.innerHTML = db.students.length
+    ? db.students.map((n, i) =>
+        `<div class="studentedit" data-index="${i}">
+          <span class="ord">${i + 1}</span>
+          <input aria-label="ФИО студента ${i + 1}" value="${esc(n)}" data-student-edit="${i}">
+          <div class="actions">
+            <button class="btn secondary small" data-up="${i}" title="Выше">↑</button>
+            <button class="btn secondary small" data-down="${i}" title="Ниже">↓</button>
+            <button class="btn danger small" data-del="${i}">Удалить</button>
+          </div>
+        </div>`
+      ).join('')
+    : '<div class="studentedit muted">Список пуст. Добавь студента или загрузи Excel.</div>';
+
+  el.querySelectorAll('[data-student-edit]').forEach(inp => inp.onchange = () => {
+    const i = +inp.dataset.studentEdit;
+    const old = db.students[i];
+    const v = inp.value.trim();
+    if (!v) { alert('ФИО не может быть пустым.'); inp.value = old; return; }
+    if (db.students.some((x, j) => j !== i && x.toLocaleLowerCase() === v.toLocaleLowerCase())) {
+      alert('Такой студент уже есть в списке.'); inp.value = old; return;
+    }
+    renameStudent(old, v);
+    db.students[i] = v;
+    save();
+    renderAttendance();
+    renderStudentEditor();
+    renderDutyEditor();
+  });
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.del;
+    db.students.splice(i, 1);
+    save();
+    renderAttendance();
+    renderStudentEditor();
+    renderDutyEditor();
+  });
+  el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => moveStudent(+b.dataset.up, -1));
+  el.querySelectorAll('[data-down]').forEach(b => b.onclick = () => moveStudent(+b.dataset.down, 1));
+}
+
+function renameStudent(oldName, newName) {
+  Object.values(db.marks).forEach(week => {
+    if (week[oldName]) {
+      week[newName] = week[oldName];
+      delete week[oldName];
+    }
+  });
+  db.duties = db.duties.map(day => day.map(n => n === oldName ? newName : n));
+}
+
+function moveStudent(i, delta) {
+  const j = i + delta;
+  if (j < 0 || j >= db.students.length) return;
+  [db.students[i], db.students[j]] = [db.students[j], db.students[i]];
+  save();
+  renderStudentEditor();
+  renderAttendance();
+}
+
+function renderDutyEditor() {
+  const el = document.getElementById('dutyEditor');
+  el.innerHTML = '';
+  DAYFULL.forEach((day, i) => {
+    const card = document.createElement('div');
+    card.className = 'day';
+    card.innerHTML = `<h3>${day}</h3><div class="dutyrows" id="dutyrows-${i}"></div>
+      <button class="btn secondary small" data-add-duty="${i}">+ Добавить дежурного</button>`;
+    el.appendChild(card);
+    drawDutyRows(i);
+  });
+  el.querySelectorAll('[data-add-duty]').forEach(b => b.onclick = () => {
+    db.duties[+b.dataset.addDuty].push('');
+    save();
+    drawDutyRows(+b.dataset.addDuty);
+    renderDuties();
+  });
+}
+
+function drawDutyRows(dayIndex) {
+  const el = document.getElementById('dutyrows-' + dayIndex);
+  if (!el) return;
+  el.innerHTML = '';
+  (db.duties[dayIndex] || []).forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'dutyrow';
+    const opts = '<option value="">Выбрать из списка…</option>' +
+      db.students.map(n => `<option value="${esc(n)}" ${n === name ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    row.innerHTML = `
+      <input type="text" value="${esc(name)}" placeholder="Имя дежурного" aria-label="Дежурный ${i + 1}">
+      <select aria-label="Прикрепить студента">${opts}</select>
+      <button class="btn danger small" title="Удалить дежурного">×</button>`;
+    const input = row.querySelector('input');
+    const select = row.querySelector('select');
+    const del = row.querySelector('button');
+    input.onchange = () => {
+      db.duties[dayIndex][i] = input.value.trim();
+      save();
+      renderDuties();
+      drawDutyRows(dayIndex);
+    };
+    select.onchange = () => {
+      if (select.value) {
+        db.duties[dayIndex][i] = select.value;
+        save();
+        renderDuties();
+        drawDutyRows(dayIndex);
+      }
+    };
+    del.onclick = () => {
+      db.duties[dayIndex].splice(i, 1);
+      save();
+      renderDuties();
+      drawDutyRows(dayIndex);
+    };
+    el.appendChild(row);
+  });
+}
+
+function showTab(id) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('hidden', x.id !== id));
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === id));
+}
+
+// ——— события ———
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.getElementById('groupSelect').onchange = e => switchGroup(e.target.value);
+document.getElementById('addGroupBtn').onclick = () => {
+  const name = prompt('Название новой группы:');
+  if (!name || !name.trim()) return;
+  const g = blankGroup(name.trim());
+  root.groups.push(g);
+  activeId = g.id;
+  root.activeGroupId = activeId;
+  db = g;
+  weekStart = monday(new Date());
+  save();
+  render();
+  showTab('attendance');
+};
+document.getElementById('prevWeek').onclick = () => { weekStart = addDays(weekStart, -7); render(); };
+document.getElementById('nextWeek').onclick = () => { weekStart = addDays(weekStart, 7); render(); };
+document.getElementById('clearWeek').onclick = () => {
+  db.marks[wk()] = {};
+  save();
+  render();
+};
+document.getElementById('reloadBtn').onclick = () => cloudLoad();
+
+document.getElementById('saveScriptUrl').onclick = () => {
+  const url = document.getElementById('scriptUrl').value.trim();
+  if (!url) { alert('Вставь URL веб-приложения'); return; }
+  scriptUrl = url;
+  localStorage.setItem(LOCAL_KEY, scriptUrl);
+  cloudLoad();
+};
+document.getElementById('testConnection').onclick = async () => {
+  const url = document.getElementById('scriptUrl').value.trim() || scriptUrl;
+  if (!url) { alert('Сначала вставь URL'); return; }
+  setSyncStatus('loading', 'Проверка связи…');
+  try {
+    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=load');
+    const json = await res.json();
+    if (json.ok) {
+      setSyncStatus('ok', 'Связь есть · всё работает');
+      alert('Подключение успешно!');
+    } else {
+      throw new Error(json.error || 'Неизвестная ошибка');
+    }
+  } catch (err) {
+    setSyncStatus('err', 'Нет связи: ' + (err.message || err));
+    alert('Не удалось подключиться:\n' + (err.message || err));
+  }
+};
+
+document.getElementById('addStudent').onclick = () => {
+  const n = prompt('ФИО нового студента:');
+  if (!n || !n.trim()) return;
+  const name = n.trim();
+  if (db.students.some(x => x.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+    alert('Такой студент уже есть.'); return;
+  }
+  db.students.push(name);
+  save();
+  renderStudentEditor();
+  renderAttendance();
+  renderDutyEditor();
+};
+document.getElementById('sortStudents').onclick = () => {
+  db.students.sort((a, b) => a.localeCompare(b, 'ru'));
+  save();
+  renderStudentEditor();
+  renderAttendance();
+};
+document.getElementById('clearStudents').onclick = () => {
+  db.students = [];
+  save();
+  renderStudentEditor();
+  renderAttendance();
+  renderDutyEditor();
+};
+
+function readSheet(file, cb) {
+  if (!window.XLSX) { alert('Не удалось загрузить модуль Excel.'); return; }
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: false });
+      cb(rows);
+    } catch (err) {
+      alert('Не удалось прочитать файл.');
+    }
+  };
+  r.readAsArrayBuffer(file);
+}
+function norm(v) {
+  return String(v ?? '').replace(/\u00a0/g, ' ').replace(/[\t\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}
+function isHeader(v) {
+  return /^(фио|ф\.и\.о\.?|студент(?:ы)?|фамилия\s*имя|список\s*(?:студентов)?|№|номер|название\s*группы|группа)$/i.test(norm(v));
+}
+function cleanNames(rows, col) {
+  const out = [];
+  for (const r of rows) {
+    const v = norm(r[col]);
+    if (!v || isHeader(v) || /^\d+[.)]?$/.test(v) || /^(итого|всего|количество)$/i.test(v)) continue;
+    if (!/[А-Яа-яЁёA-Za-z]/.test(v)) continue;
+    out.push(v);
+  }
+  return [...new Set(out)];
+}
+function openImport(rows) {
+  pendingRows = rows;
+  const max = Math.max(0, ...rows.map(r => r.length));
+  const sel = document.getElementById('nameColumn');
+  sel.innerHTML = '';
+  for (let i = 0; i < max; i++) {
+    const vals = rows.map(r => norm(r[i])).filter(v => v && !isHeader(v) && !/^\d+[.)]?$/.test(v));
+    const score = vals.filter(v => /[А-Яа-яЁё]/.test(v)).length;
+    const op = document.createElement('option');
+    op.value = i;
+    op.textContent = `Столбец ${i + 1} (${score} похожих на ФИО строк)`;
+    op.dataset.score = score;
+    sel.appendChild(op);
+  }
+  const best = [...sel.options].sort((a, b) => +b.dataset.score - +a.dataset.score)[0];
+  if (best) sel.value = best.value;
+  updatePreview();
+  document.getElementById('importModal').classList.remove('hidden');
+}
+function drawImportPreview() {
+  const el = document.getElementById('importPreview');
+  el.innerHTML = pendingNames.map((n, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(n)}</td><td><button class="btn danger small" data-remove-import="${i}">Исключить</button></td></tr>`
+  ).join('');
+  el.querySelectorAll('[data-remove-import]').forEach(b => b.onclick = () => {
+    pendingNames.splice(+b.dataset.removeImport, 1);
+    document.getElementById('importCount').textContent = `Останется ${pendingNames.length} студентов.`;
+    drawImportPreview();
+  });
+}
+function updatePreview() {
+  const col = +document.getElementById('nameColumn').value;
+  pendingNames = cleanNames(pendingRows, col);
+  document.getElementById('importCount').textContent = `Найдено ${pendingNames.length} строк. Ненужные можно убрать.`;
+  drawImportPreview();
+}
+document.getElementById('nameColumn').onchange = updatePreview;
+document.getElementById('cancelImport').onclick = () => document.getElementById('importModal').classList.add('hidden');
+document.getElementById('confirmImport').onclick = () => {
+  if (!pendingNames.length) { alert('Нет строк для импорта.'); return; }
+  const before = db.students.length;
+  pendingNames.forEach(n => {
+    if (!db.students.some(x => x.toLocaleLowerCase() === n.toLocaleLowerCase())) db.students.push(n);
+  });
+  save();
+  document.getElementById('importModal').classList.add('hidden');
+  renderStudentEditor();
+  renderAttendance();
+  renderDutyEditor();
+};
+document.getElementById('studentsFile').onchange = e => {
+  const f = e.target.files[0];
+  if (f) readSheet(f, rows => {
+    if (!rows.length) { alert('Файл пустой.'); return; }
+    openImport(rows);
+  });
+  e.target.value = '';
+};
+document.getElementById('dutiesFile').onchange = e => {
+  const f = e.target.files[0];
+  if (f) readSheet(f, rows => {
+    const result = [[], [], [], [], []];
+    rows.forEach(r => {
+      const day = norm(r[0]).toLowerCase();
+      const idx = DAYFULL.findIndex((d, i) =>
+        day === d.toLowerCase() || day === DAYS[i].toLowerCase() || day.startsWith(d.toLowerCase().slice(0, 3))
+      );
+      if (idx >= 0) result[idx] = [norm(r[1]), norm(r[2])].filter(Boolean);
+    });
+    if (!result.some(x => x.length)) {
+      alert('Не найдены дни недели. Первый столбец — день, следующие — имена дежурных.');
+      return;
+    }
+    db.duties = result;
+    save();
+    renderDuties();
+    renderDutyEditor();
+  });
+  e.target.value = '';
+};
+
+function setRangeValues() {
+  const a = db.appearance;
+  [['appWidth', a.appWidth], ['nameWidth', a.nameWidth], ['rowHeight', a.rowHeight], ['fontSize', a.fontSize]]
+    .forEach(([id, v]) => {
+      document.getElementById(id).value = v;
+      document.getElementById(id + 'Value').textContent = v + ' px';
+    });
+}
+['appWidth', 'nameWidth', 'rowHeight', 'fontSize'].forEach(id => {
+  document.getElementById(id).oninput = () => {
+    document.getElementById(id + 'Value').textContent = document.getElementById(id).value + ' px';
+    db.appearance[id] = +document.getElementById(id).value;
+    applyAppearance();
+  };
+});
+document.getElementById('saveAppearance').onclick = () => {
+  db.group = document.getElementById('groupName').value.trim() || 'Без названия';
+  db.siteTitle = document.getElementById('settingSiteTitle').value.trim() || 'Электронный журнал';
+  db.subtitle = document.getElementById('settingSubtitle').value.trim();
+  db.logo = document.getElementById('settingLogo').value.trim() || 'Ж';
+  save();
+  render();
+};
+document.getElementById('resetAppearance').onclick = () => {
+  db.appearance = { appWidth: 1500, rowHeight: 44, nameWidth: 260, fontSize: 14 };
+  save();
+  render();
+};
+document.getElementById('deleteGroup').onclick = () => {
+  if (root.groups.length === 1) {
+    alert('Нельзя удалить единственную группу.');
+    return;
+  }
+  root.groups = root.groups.filter(g => g.id !== activeId);
+  activeId = root.groups[0].id;
+  root.activeGroupId = activeId;
+  db = getActive();
+  save();
+  render();
+  showTab('attendance');
+};
+
+function exportBook() {
+  if (!window.XLSX) { alert('Модуль Excel не загрузился.'); return; }
+  const wb = XLSX.utils.book_new();
+  const m = db.marks[wk()] || {};
+  const data = [['№', 'ФИО', ...DAYFULL.map((d, i) => d + ' ' + fmt(addDays(weekStart, i))), 'Пропуски']];
+  db.students.forEach((n, i) => {
+    const row = [i + 1, n];
+    let abs = 0;
+    for (let j = 0; j < 5; j++) {
+      const v = m[n]?.[j] === 'Н' ? 'Н' : '';
+      if (v === 'Н') abs++;
+      row.push(v);
+    }
+    row.push(abs);
+    data.push(row);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Посещаемость');
+  const dd = [['День', 'Дата', 'Дежурные', 'Оценка']];
+  DAYFULL.forEach((d, i) =>
+    dd.push([d, fmt(addDays(weekStart, i)), (db.duties[i] || []).join(', '), db.ratings[wk()]?.[i] || ''])
+  );
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dd), 'Дежурства');
+  XLSX.writeFile(wb, `Журнал_${(db.group || 'группа').replace(/[^\wа-яё-]/gi, '_')}_${wk()}.xlsx`);
+}
+document.getElementById('exportBtn').onclick = exportBook;
+document.getElementById('exportDuties').onclick = exportBook;
+
+// старт
+cloudLoad();
+</script>
+</body>
+</html>
